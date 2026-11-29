@@ -1370,3 +1370,19 @@ instance of this bug class, for any type, fails a test instead of only being cau
 mobile side, a "leaves Save disabled" widget test was added to `invest_form_test.dart`,
 `sale_form_test.dart`, `budget_form_test.dart`, `expense_form_test.dart`, `withdrawal_form_test.dart`
 and `ratio_form_test.dart`.
+
+---
+
+## 2026-11-29 — CI's mobile job pins an exact Flutter version instead of a floating channel
+
+**Decision:** `.github/workflows/ci.yml`'s `mobile` job now installs Flutter with
+`flutter-version: '3.38.7'` (matching the version installed on the developer's own machine),
+instead of `channel: stable`.
+
+**Reason:** `channel: stable` tracks whatever the stable channel points to on the day CI runs, not
+the version the app was written against. A month after this job last ran clean, "stable" had moved
+past a release that deprecated `package:flutter/material.dart` in favor of
+`package:material_ui/material_ui.dart`, so `flutter analyze` started failing on every branch with no
+code change of our own. Pinning the exact version makes CI reproducible: it only changes when someone
+deliberately bumps it. Migrating the app off `package:flutter/material.dart` is separate, future
+work — this decision only stops CI from drifting out from under the app in the meantime.
