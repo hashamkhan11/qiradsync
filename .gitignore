@@ -39,3 +39,7 @@ relay/database/*.sqlite
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Scratch files from manual testing/screenshot sessions (repo root only)
+/_tmp_*
+/*.log
