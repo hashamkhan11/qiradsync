@@ -191,6 +191,31 @@ void main() {
     return id;
   }
 
+  testWidgets(
+    'right after joining, before the create record has synced in, it does '
+    'not crash',
+    (tester) async {
+      // This is addPartnership alone: the manager's join_code flow pins the
+      // keys but has not received the investor's partnership_create record
+      // yet. partnershipKeys is still null here (spec section 5, bootstrap
+      // case) — this used to throw a null-check error on the very first
+      // build after a join, before the screen's own sync could run.
+      const id = 'joined-not-synced';
+      await tester.runAsync(
+        () => store.addPartnership(
+          id,
+          investorKey: investor.publicKeyBase64Url,
+          managerKey: manager.publicKeyBase64Url,
+        ),
+      );
+
+      await pumpDashboard(tester, id);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Rs 0.00'), findsNWidgets(3));
+    },
+  );
+
   testWidgets('before the manager approves, it says to wait for approval', (
     tester,
   ) async {

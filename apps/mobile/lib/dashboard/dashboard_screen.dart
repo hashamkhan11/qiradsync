@@ -49,7 +49,11 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final validator = store.validatorFor(partnership);
     final usable = validator.usableRecords;
-    final keys = validator.partnershipKeys!;
+    // Right after joining, the partnership is registered (pinned keys) but
+    // the partnership_create record has not arrived yet (spec section 5,
+    // the bootstrap case) — the very first build after a join can land here,
+    // before this screen's own sync has had a chance to run.
+    final keys = validator.partnershipKeys ?? const <String>{};
     final inboxCount = approvalsInbox(
       usable,
       partnershipKeys: keys,
