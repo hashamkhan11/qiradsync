@@ -289,6 +289,32 @@ void main() {
     });
 
     testWidgets(
+      'right after joining, before the create record has synced in, it '
+      'does not crash',
+      (tester) async {
+        // Mirrors the dashboard's own bootstrap-case regression test: the
+        // manager's join_code flow has pinned the keys but the inbox has
+        // nothing to show yet, since the create record has not arrived
+        // (spec section 5). partnershipKeys is null here, and this inbox
+        // item cannot match anything, so this should land on the same
+        // "already answered" fallback as a write made elsewhere — not throw.
+        await tester.runAsync(
+          () => store.addPartnership(
+            partnership,
+            investorKey: investor.publicKeyBase64Url,
+            managerKey: manager.publicKeyBase64Url,
+          ),
+        );
+
+        await pump(tester);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('This was already answered.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'disables both buttons for the whole time a write is in flight',
       (tester) async {
         await tester.runAsync(() async {
