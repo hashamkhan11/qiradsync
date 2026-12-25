@@ -1407,3 +1407,26 @@ past a release that deprecated `package:flutter/material.dart` in favor of
 code change of our own. Pinning the exact version makes CI reproducible: it only changes when someone
 deliberately bumps it. Migrating the app off `package:flutter/material.dart` is separate, future
 work — this decision only stops CI from drifting out from under the app in the meantime.
+
+---
+
+## 2026-12-24 — The dashboard must not assume the create record has already arrived
+
+**Decision:** `DashboardScreen` reads `validator.partnershipKeys ?? const <String>{}` instead of
+`validator.partnershipKeys!`, matching the pattern already used in `InboxScreen` and
+`PartnershipCreateConfirmScreen`.
+
+**Reason:** Right after a partner joins via `join_code.dart`, `RecordStore.addPartnership` pins the
+investor and manager keys but does not write or receive any record — the `partnership_create` record
+still only exists on the other partner's phone until a sync delivers it. `_Home`'s own sync starts in
+`initState`, but it is async, so the very first build of `DashboardScreen` after a join can land while
+`partnershipKeys` is still `null` (spec section 5's bootstrap case), which threw "Null check operator
+used on a null value" before this fix. A screenshot pass had reported this as a blank
+`PartnershipCreateConfirmScreen` as well as the dashboard crash; `PartnershipCreateConfirmScreen` was
+re-checked line by line and already guarded every nullable field it reads, so that screen was never
+actually broken — the single dashboard fix fully explains both symptoms.
+
+**Tests:** a new "right after joining, before the create record has synced in, it does not crash"
+case in both `apps/mobile/test/dashboard_screen_test.dart` and
+`apps/mobile/test/partnership_create_confirm_screen_test.dart`, each registering a partnership with
+`addPartnership` alone (pinned keys, no records) and asserting the screen renders without throwing.
